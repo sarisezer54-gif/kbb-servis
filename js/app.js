@@ -3434,6 +3434,7 @@ function renderServis(){
                   placeholder="Not ekle..."
                 >${esc(pt.hasta_notu||'')}</div>`:''}
                 ${pt.tani?`<div style="font-size:11px;color:#7c3aed;font-weight:500;margin:1px 0">${esc(pt.tani)}</div>`:''}
+                ${pt.aml?`<div style="font-size:11px;color:#14532d;font-weight:600;margin:1px 0">${esc(pt.aml)}</div>`:''}
               </div>
               <div style="display:flex;gap:3px;flex-shrink:0">
                 <button onclick="moveServisPatient('${room.id}')" title="Oda değiştir" style="font-size:11px;padding:2px 6px;border-radius:5px;border:.5px solid #ddd;background:#fff;cursor:pointer">⇄</button>
@@ -4532,6 +4533,10 @@ function showVizitListesi(){
         :'<span style="color:#ccc;font-size:11px">Boş</span>'}
       </td>
       <td style="padding:0;border-left:.5px solid #eee">
+        ${pt?`<div contenteditable="true" data-room="${room.id}" data-field="tani" onblur="saveVizitCell(this)" onfocus="this.style.background='#fffde7'"
+          title="Tanı" style="padding:6px 8px 0;outline:none;font-size:11px;font-weight:700;color:#5b21b6;white-space:pre-wrap">${esc(pt.tani||'')}</div>
+        <div contenteditable="true" data-room="${room.id}" data-field="aml" onblur="saveVizitCell(this)" onfocus="this.style.background='#fffde7'"
+          title="Ameliyat / tedavi" style="padding:1px 8px 2px;outline:none;font-size:11px;font-weight:600;color:#14532d;white-space:pre-wrap">${esc(pt.aml||'')}</div>`:''}
         <div contenteditable="${pt?'true':'false'}"
           data-room="${room.id}" data-field="ozgecmis"
           onblur="saveVizitCell(this)"

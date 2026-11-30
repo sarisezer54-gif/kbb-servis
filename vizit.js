@@ -46,7 +46,7 @@
       const note = String(patient.izlem ?? '').trim();
       const alert = String(patient.hasta_notu ?? '').trim();
       const key = JSON.stringify([id, patient.name, patient.baseDate, kind, note, alert]);
-      const searchable = normalize([label, patient.name, patient.tani, patient.dr, note, alert].join(' '));
+      const searchable = normalize([label, patient.name, patient.tani, patient.aml, patient.dr, note, alert].join(' '));
       return { id, label, patient, kind, note, alert, key, searchable };
     }).sort((a, b) => categories[a.kind].rank - categories[b.kind].rank);
     const currentKeys = new Set(rooms.map(room => room.key));
@@ -73,7 +73,7 @@
       row.querySelector('[data-name]').textContent = room.patient.name || 'Ad girilmemiş';
       row.querySelector('[data-kind]').textContent = categories[room.kind].label;
       const overview = row.querySelector('[data-overview]');
-      overview.textContent = [room.patient.tani, room.patient.dr].filter(Boolean).join(' · ');
+      overview.textContent = [room.patient.tani, room.patient.aml, room.patient.dr].filter(Boolean).join(' · ');
       overview.hidden = !overview.textContent;
       const preview = row.querySelector('[data-preview]');
       preview.textContent = room.note.split(/\r?\n/)[0];
