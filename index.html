@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1a1a18">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>KBB Servis</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="description" content="KBB kliniği servis, preop ve vizit takip uygulaması">
+<link rel="stylesheet" href="./css/app.css?v=202611302051">
+<link rel="stylesheet" href="./vizit.css?v=202611302051">
+<link rel="stylesheet" href="./css/yeni.css?v=202611302051">
+<script>window.KBB_VER='202611302051';</script>
+<script defer src="./vizit.js?v=202611302051"></script>
+<script type="module" src="./auth.js?v=202611302051"></script>
+</head>
+<body>
+
+<div class="lscrn show" id="lscrn">
+  <form class="lbox" id="login-form">
+    <div style="font-size:32px;margin-bottom:8px">🏥</div>
+    <h2>KBB Servis</h2>
+    <div class="lsub">KOCAELİ ŞEHİR HASTANESİ</div>
+    <div class="ldesc" style="margin-top:8px">Giriş yapın</div>
+    <input class="linp" type="email" id="lu" name="email" aria-label="E-posta" autocomplete="username" placeholder="E-posta" required autocapitalize="none" autocorrect="off" spellcheck="false">
+    <input class="linp" type="password" id="lp" name="password" required aria-label="Şifre" autocomplete="current-password" placeholder="Şifre">
+    <label class="lremember"><input type="checkbox" id="lremember"> Bu cihazda oturumum açık kalsın <span>(yalnızca kişisel telefon/bilgisayar)</span></label>
+    <button class="lbtn" id="lbtn" type="submit" disabled>Giriş yap</button>
+    <div class="lerr" id="lerr" role="alert">Giriş hizmeti yükleniyor…</div>
+  </form>
+</div>
+
+<div id="kbb-app" hidden>
+
+<div class="hdr">
+  <div>
+    <div class="hdr-t"><span class="sd" id="sd"></span>KBB Servis</div>
+    <div class="hdr-s">KOCAELİ ŞEHİR HASTANESİ</div>
+  </div>
+  <div style="display:flex;gap:6px">
+    <button class="hbtn k-hbtn-import" type="button" onclick="KBBImport.open()">⬆︎ Liste yükle</button>
+    <button class="hbtn" onclick="showDevir()" style="background:rgba(255,255,255,.15)">📋 Devir</button>
+    <button class="hbtn" onclick="reqNotif()" aria-label="Bildirimler">🔔</button>
+    <button class="hbtn" id="kbb-signout" type="button">Çıkış</button>
+  </div>
+</div>
+<div class="sbar">
+  <input class="sinp" type="text" id="sinp" placeholder="Hasta adı, doktor veya ameliyat ara...">
+  <button id="sclr" style="display:none;font-size:16px;color:#aaa;background:none;border:none;cursor:pointer" onclick="clearSearch()">✕</button>
+</div>
+<div class="drstats" id="drstats"></div>
+<div class="tabs" id="tabs"></div>
+<div id="week-wrap"></div><div id="days"></div>
+<div class="ldov" id="ldov"><div class="spin"></div><div style="font-size:13px;color:#5f5e5a">Yükleniyor...</div></div>
+
+<!-- Alarm -->
+<div class="ov" id="alarm-ov">
+  <div class="modal">
+    <h3>⏰ Hatırlatıcı</h3>
+    <span class="mlbl">Görev</span><input type="text" id="al-task" readonly style="background:#f9f9f7;font-size:12px">
+    <span class="mlbl">Gün</span><select id="al-day"></select>
+    <span class="mlbl">Saat</span><input type="time" id="al-time">
+    <p id="al-warn" style="font-size:11px;color:#e65100;margin-top:4px;display:none">⚠️ Önce 🔔 İzin butonuna basın.</p>
+    <div class="mbtns">
+      <button class="mbtn no" onclick="closeOv('alarm-ov')">İptal</button>
+      <button class="mbtn del" onclick="clearAlarm()">Sil</button>
+      <button class="mbtn ok" onclick="saveAlarm()">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Patient -->
+<div class="ov" id="add-ov">
+  <div class="modal">
+    <h3>Hasta Ekle</h3>
+    <span class="mlbl">Ad Soyad *</span><input type="text" id="np-ad">
+    <span class="mlbl">Yaş</span><input type="number" id="np-yas" min="0" max="120">
+    <span class="mlbl">Ameliyat *</span><input type="text" id="np-op">
+    <span class="mlbl">Doktor</span><input type="text" id="np-dr" placeholder="FÖ, SÇ, EK...">
+    <span class="mlbl">Taraf</span>
+    <select id="np-side"><option value="">Yok</option><option value="SAĞ">SAĞ</option><option value="SOL">SOL</option></select>
+    <span class="mlbl">Özellikler</span>
+    <div class="mchkrow">
+      <label class="mchk"><input type="checkbox" id="np-ybu"> YBÜ</label>
+      <label class="mchk"><input type="checkbox" id="np-hbsag"> HBsAg+</label>
+      <label class="mchk"><input type="checkbox" id="np-kayit"> Kayıt</label>
+      <label class="mchk"><input type="checkbox" id="np-yfodyo"> YF Odyo</label>
+      <label class="mchk"><input type="checkbox" id="np-muller"> Müller</label>
+      <label class="mchk"><input type="checkbox" id="np-foto"> Fotoğraf</label>
+      <label class="mchk"><input type="checkbox" id="np-rino"> Rinomano</label>
+      <label class="mchk"><input type="checkbox" id="np-lavaj"> Lavaj</label>
+      <label class="mchk"><input type="checkbox" id="np-kulak"> Kulak Am.</label>
+      <label class="mchk"><input type="checkbox" id="np-osas"> OSAS</label>
+      <label class="mchk"><input type="checkbox" id="np-tonsil"> Tonsil</label>
+      <label class="mchk"><input type="checkbox" id="np-fess"> FESS</label>
+      <label class="mchk"><input type="checkbox" id="np-boyun"> Boyun</label>
+      <label class="mchk"><input type="checkbox" id="np-acik"> Açık Teknik</label>
+      <label class="mchk"><input type="checkbox" id="np-tiroid"> Tiroid</label>
+      <label class="mchk"><input type="checkbox" id="np-para"> Paratiroid</label>
+      <label class="mchk"><input type="checkbox" id="np-benign"> Benign Tiroid</label>
+      <label class="mchk"><input type="checkbox" id="np-larenj"> Total Larenj.</label>
+    </div>
+    <div class="mbtns">
+      <button class="mbtn no" onclick="closeOv('add-ov')">İptal</button>
+      <button class="mbtn ok" onclick="saveNewPt()">Ekle</button>
+    </div>
+  </div>
+</div>
+
+<!-- Move -->
+<div class="ov" id="move-ov">
+  <div class="modal">
+    <h3>Hastayı Taşı</h3>
+    <div id="move-info" style="font-size:13px;color:#5f5e5a;margin-bottom:12px"></div>
+    <span class="mlbl">Hangi güne?</span><select id="move-day"></select>
+    <div class="mbtns">
+      <button class="mbtn no" onclick="closeOv('move-ov')">İptal</button>
+      <button class="mbtn ok" onclick="confirmMove()">Taşı</button>
+    </div>
+  </div>
+</div>
+
+<!-- Detail -->
+<div class="ov" id="det-ov">
+  <div class="modal">
+    <h3 id="det-name"></h3>
+    <div id="det-op" style="font-size:12px;color:#5f5e5a"></div>
+    <div style="font-size:11px;font-weight:500;color:#5f5e5a;margin-top:12px;text-transform:uppercase;letter-spacing:.04em">Muayene Notu</div>
+    <div class="dettxt" id="det-txt">—</div>
+    <div style="margin-top:12px;padding:10px;background:#f9f9f6;border:.5px solid #e8e8e0;border-radius:8px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:8px;flex-wrap:wrap">
+        <div style="font-size:11px;font-weight:600;color:#5f5e5a;text-transform:uppercase;letter-spacing:.04em">Ameliyat Notu Şablonu</div>
+        <select id="det-aml-sablon" class="sform-select" style="font-size:11px;padding:4px 6px;flex:1;min-width:160px;max-width:240px" onchange="loadDetAmlSablon()">
+          <option value="">— şablon seç —</option>
+        </select>
+      </div>
+      <textarea id="det-aml-notu" class="sform-ta" placeholder="Ameliyat notu şablondan otomatik gelir, üzerinde değişiklik yapabilirsiniz..." style="min-height:120px;font-size:11px;line-height:1.4;width:100%;box-sizing:border-box"></textarea>
+      <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+        <button onclick="saveDetAmlNotu()" style="font-size:11px;padding:5px 10px;border-radius:6px;border:0;background:#16a34a;color:#fff;cursor:pointer;font-weight:600">💾 Notu Kaydet</button>
+        <button onclick="copyDetAmlNotu()" style="font-size:11px;padding:5px 10px;border-radius:6px;border:.5px solid rgba(0,0,0,.12);background:#fff;color:#5f5e5a;cursor:pointer">📋 Kopyala</button>
+      </div>
+    </div>
+    <div id="det-move-wrap" style="margin-top:12px;padding-top:10px;border-top:.5px dashed rgba(0,0,0,.1)">
+      <div style="font-size:11px;color:#5f5e5a;margin-bottom:6px">Hastayı başka bir güne taşı:</div>
+      <div id="det-move-days" style="display:flex;flex-wrap:wrap;gap:4px"></div>
+    </div>
+    <div class="mbtns"><button class="mbtn no" onclick="closeOv('det-ov')">Kapat</button></div>
+  </div>
+</div>
+
+<!-- Ameliyat Listesi Modal -->
+<div class="ov" id="amlist-ov">
+  <div class="modal" style="max-width:700px;max-height:92vh;width:96vw">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <h3 id="amlist-title" style="margin:0;font-size:16px">Ameliyat Listesi</h3>
+      <div style="display:flex;gap:6px">
+        <button onclick="window.print()" style="font-size:12px;padding:5px 12px;border-radius:7px;border:.5px solid #ddd;background:#1a1a18;color:#fff;cursor:pointer">🖨 Yazdır</button>
+        <button onclick="navigator.clipboard.writeText(document.getElementById('amlist-txt').value).then(()=>alert('✓'))" style="font-size:12px;padding:5px 12px;border-radius:7px;border:.5px solid #16a34a;background:#16a34a;color:#fff;cursor:pointer">📋 Kopyala</button>
+        <button onclick="closeOv('amlist-ov')" style="font-size:12px;padding:5px 12px;border-radius:7px;border:.5px solid #ddd;background:#f5f5f3;cursor:pointer">✕</button>
+      </div>
+    </div>
+    <!-- Tablo görünümü -->
+    <div id="amlist-table" style="overflow-x:auto;margin-bottom:10px"></div>
+    <!-- Kopyalanabilir metin -->
+    <details style="margin-top:6px">
+      <summary style="font-size:11px;color:#888;cursor:pointer;padding:4px 0">Metin formatı</summary>
+      <textarea id="amlist-txt" style="width:100%;height:140px;font-size:11px;font-family:monospace;border:.5px solid rgba(0,0,0,.15);border-radius:8px;padding:8px;margin-top:6px;resize:vertical"></textarea>
+    </details>
+  </div>
+</div>
+
+
+<!-- Servis Oda Modal -->
+<div class="ov" id="servis-ov">
+  <div class="modal" style="max-width:560px;width:96vw">
+    <h3 id="servis-modal-title">Hasta Bilgileri</h3>
+    <div id="sf-oneri" class="k-oneri" hidden></div>
+    <div class="servis-modal-grid">
+      <div>
+        <div class="sform-label">Ad Soyad</div>
+        <input id="sf-name" class="sform-inp" type="text" placeholder="Ad Soyad">
+      </div>
+      <div>
+        <div class="sform-label">Yaş</div>
+        <input id="sf-age" class="sform-inp" type="number" placeholder="Yaş">
+      </div>
+      <div>
+        <div class="sform-label">Durum</div>
+        <select id="sf-status" class="sform-select" onchange="servisStatusChange()">
+          <option value="PREOP">PREOP</option>
+          <option value="POSTOP">POSTOP</option>
+          <option value="MEDTED">MED TED</option>
+          <option value="YBU">YBÜ</option>
+        </select>
+      </div>
+      <div>
+        <div class="sform-label">Gün <span id="sf-day-lbl" style="font-size:10px;color:#aaa">(postop/med ted)</span></div>
+        <input id="sf-day" class="sform-inp" type="number" placeholder="1" min="0">
+      </div>
+      <div>
+        <div class="sform-label">Doktor</div>
+        <select id="sf-dr" class="sform-select">
+          <option value="">—</option>
+          <option>SG</option><option>HEÖ</option><option>FÖ</option><option>SŞE</option>
+          <option>SÇ</option><option>RG</option><option>EK</option><option>HB</option>
+          <option>MSG</option><option>GKÇ</option>
+        </select>
+      </div>
+      <div>
+        <div class="sform-label">Tanı</div>
+        <input id="sf-tani" class="sform-inp" type="text" placeholder="Tanı">
+      </div>
+    </div>
+    <div style="margin-top:10px">
+      <div class="sform-label">Ameliyat / Tedavi</div>
+      <input id="sf-aml" class="sform-inp" type="text" placeholder="Ameliyat veya tedavi">
+    </div>
+    <div style="margin-top:10px;padding:10px;background:#f9f9f6;border:.5px solid #e8e8e0;border-radius:8px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;gap:8px;flex-wrap:wrap">
+        <div class="sform-label" style="margin:0">Ameliyat Notu Şablonu</div>
+        <select id="sf-aml-sablon" class="sform-select" style="font-size:11px;padding:4px 6px;flex:1;min-width:160px" onchange="loadAmlSablon()">
+          <option value="">— şablon seç —</option>
+        </select>
+      </div>
+      <textarea id="sf-aml-notu" class="sform-ta" placeholder="Ameliyat notu şablondan otomatik gelir, üzerinde değişiklik yapabilirsiniz..." style="min-height:140px;font-size:11px;line-height:1.4"></textarea>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">
+      <div>
+        <div class="sform-label">BH (Bilinen Hastalık)</div>
+        <input id="sf-bh" class="sform-inp" type="text" placeholder="HT, DM, KAH...">
+      </div>
+      <div>
+        <div class="sform-label">DKİ (Düzenli Kullandığı İlaç)</div>
+        <input id="sf-dki" class="sform-inp" type="text" placeholder="Metformin 2x1...">
+      </div>
+      <div>
+        <div class="sform-label">Alerji</div>
+        <input id="sf-alerji" class="sform-inp" type="text" placeholder="Penisilin, Majezik...">
+      </div>
+      <div>
+        <div class="sform-label">KBB Op. Öyküsü</div>
+        <input id="sf-kbbop" class="sform-inp" type="text" placeholder="Septoplasti - 5 yıl önce...">
+      </div>
+    </div>
+    <div style="margin-top:8px">
+      <div class="sform-label">Ek Notlar / Orderlar</div>
+      <textarea id="sf-ozgecmis" class="sform-ta" placeholder="Ek order, not..."></textarea>
+    </div>
+    <div style="margin-top:8px">
+      <div class="sform-label">Tetkik-İzlem</div>
+      <textarea id="sf-izlem" class="sform-ta" placeholder="Tetkik sonuçları, izlem notları..."></textarea>
+    </div>
+    <div style="margin-top:8px;display:flex;gap:6px;align-items:center">
+      <label style="font-size:12px;display:flex;gap:5px;align-items:center;cursor:pointer">
+        <input type="checkbox" id="sf-hbsag"> HBsAg+
+      </label>
+      <label style="font-size:12px;display:flex;gap:5px;align-items:center;cursor:pointer">
+        <input type="checkbox" id="sf-pacu"> PACU
+      </label>
+    </div>
+    <div class="mbtns" style="margin-top:14px">
+      <button class="mbtn no" onclick="closeOv('servis-ov')">İptal</button>
+      <button class="mbtn ok" onclick="saveServisPatient()">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- Vizit Listesi Modal -->
+<div class="ov" id="vizit-ov">
+  <div class="modal" style="max-width:900px;width:98vw;max-height:92vh">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <h3 id="vizit-title" style="margin:0">KBB Vizit Listesi</h3>
+      <div style="display:flex;gap:6px">
+        <button onclick="window.print()" style="font-size:12px;padding:5px 12px;border-radius:7px;border:.5px solid #ddd;background:#1a1a18;color:#fff;cursor:pointer">🖨 Yazdır</button>
+        <button onclick="closeOv('vizit-ov')" style="font-size:12px;padding:5px 12px;border-radius:7px;border:.5px solid #ddd;background:#f5f5f3;cursor:pointer">✕</button>
+      </div>
+    </div>
+    <div class="vp-launch-row">
+      <button type="button" class="vp-launch" onclick="openVizitPanel(this)">Vizit panosunu aç</button>
+    </div>
+    <div id="vizit-content" style="overflow:auto"></div>
+  </div>
+</div>
+
+<dialog id="vizit-panel" aria-labelledby="vizit-panel-title">
+  <header class="vp-header">
+    <div>
+      <p data-vizit-date></p>
+      <h2 id="vizit-panel-title">Vizit panosu</h2>
+    </div>
+    <button type="button" data-vizit-close aria-label="Vizit panosunu kapat">Kapat</button>
+  </header>
+  <div class="vp-body">
+    <form class="vp-controls" role="search" aria-label="Vizit kayıtlarını filtrele">
+      <label>Hasta veya oda ara<input name="search" type="search" placeholder="Oda, hasta, ekip veya izlem" autocomplete="off" autofocus></label>
+      <label>Servis durumu<select name="status">
+        <option value="all">Tüm durumlar</option><option value="ybu">YBÜ / PACU</option>
+        <option value="preop">Preop</option><option value="postop">Postop</option>
+        <option value="medted">Medikal tedavi</option><option value="other">Diğer</option>
+      </select></label>
+      <label class="vp-toggle"><input type="checkbox" name="pending">Yalnız görülmeyenler</label>
+    </form>
+    <p class="vp-count" role="status" data-vizit-summary></p>
+    <ul data-vizit-list class="vp-list"></ul>
+    <p class="vp-foot">Görüldü işaretleri bu oturuma aittir. Tetkik ve izlem, servis kaydındaki notu gösterir.</p>
+  </div>
+  <template>
+    <li class="vp-row">
+      <details>
+        <summary>
+          <span class="vp-room" data-room-label></span>
+          <span class="vp-person"><strong data-name></strong><span data-overview></span><span data-preview></span></span>
+          <span class="vp-badge" data-kind></span>
+        </summary>
+        <div class="vp-detail">
+          <p data-alert class="vp-alert" hidden></p>
+          <h3>Tetkik ve izlem</h3>
+          <p data-note class="vp-note"></p>
+          <div data-oneri class="k-oneri k-oneri-vp" hidden></div>
+          <div class="vp-actions">
+            <label class="vp-toggle"><input type="checkbox" class="vp-review-input">Görüldü</label>
+            <button type="button" data-open-room>Hasta kaydını aç</button>
+          </div>
+        </div>
+      </details>
+    </li>
+  </template>
+</dialog>
+
+<!-- Servis Oda Taşıma Modal -->
+<div class="ov" id="servis-move-ov">
+  <div class="modal" style="max-width:420px;width:96vw">
+    <h3 id="smove-title">Oda Değiştir</h3>
+    <div style="margin-bottom:12px">
+      <div class="sform-label">Yeni oda seç</div>
+      <select id="smove-room" class="sform-select" style="font-size:13px;padding:8px 10px">
+      </select>
+    </div>
+    <div class="mbtns">
+      <button class="mbtn no" onclick="closeOv('servis-move-ov')">İptal</button>
+      <button class="mbtn ok" onclick="confirmServisMove()">Taşı</button>
+    </div>
+  </div>
+</div>
+
+<!-- Taburcu Listesi Modal -->
+<div class="ov" id="taburcu-ov">
+  <div class="modal" style="max-width:500px;width:96vw">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <h3 style="margin:0">✓ Taburcu Edilenler</h3>
+      <button onclick="closeOv('taburcu-ov')" style="font-size:13px;padding:5px 12px;border-radius:7px;border:.5px solid #ddd;background:#f5f5f3;cursor:pointer">✕</button>
+    </div>
+    <div id="taburcu-list" style="max-height:70vh;overflow-y:auto"></div>
+  </div>
+</div>
+
+<!-- Day Summary Modal -->
+<div class="ov" id="daysum-ov">
+  <div class="modal" style="max-height:88vh">
+    <h3 id="daysum-title">Gün Özeti</h3>
+    <textarea id="daysum-txt" style="width:100%;height:340px;font-size:11px;font-family:monospace;border:.5px solid rgba(0,0,0,.15);border-radius:8px;padding:10px;resize:vertical;line-height:1.6;color:#1a1a18"></textarea>
+    <div class="mbtns">
+      <button class="mbtn no" onclick="closeOv('daysum-ov')">Kapat</button>
+      <button class="mbtn ok" onclick="navigator.clipboard.writeText(document.getElementById('daysum-txt').value).then(()=>alert('✓ Kopyalandı!'))">📋 Kopyala</button>
+    </div>
+  </div>
+</div>
+
+<!-- Devir Modal -->
+<div class="ov" id="devir-ov">
+  <div class="modal" style="max-height:88vh">
+    <h3>📋 Nöbet Devir Notu</h3>
+    <textarea id="devir-txt" style="width:100%;height:360px;font-size:11px;font-family:monospace;border:.5px solid rgba(0,0,0,.15);border-radius:8px;padding:10px;resize:vertical;line-height:1.5;color:#1a1a18" placeholder="Devir notu buraya otomatik oluşturulur, düzenleyebilirsiniz..."></textarea>
+    <div style="display:flex;gap:6px;margin-top:6px">
+      <button onclick="showDevir()" style="font-size:11px;padding:5px 10px;border:.5px solid rgba(0,0,0,.15);border-radius:8px;background:#f0f0ee;cursor:pointer;color:#5f5e5a">↺ Yenile</button>
+      <span style="font-size:11px;color:#aaa;align-self:center">Düzenleyebilir, silebilir veya ek not yazabilirsiniz.</span>
+    </div>
+    <div class="mbtns">
+      <button class="mbtn no" onclick="closeOv('devir-ov')">Kapat</button>
+      <button class="mbtn ok" onclick="navigator.clipboard.writeText(document.getElementById('devir-txt').value).then(()=>alert('✓ Kopyalandı!'))">📋 Kopyala</button>
+    </div>
+  </div>
+</div>
+
+<script defer src="./js/app.js?v=202611302051"></script>
+<script defer src="./js/oneriler.js?v=202611302051"></script>
+<script defer src="./js/ice-aktar.js?v=202611302051"></script>
+<script defer src="./js/bugun.js?v=202611302051"></script>
+<script defer src="./js/arayuz.js?v=202611302051"></script>
+
+<!-- ══ AMELIYAT PANELİ ══════════════════════════════════════ -->
+<div id="ameli-panel">
+  <div class="am-hdr">
+    <div class="am-hdr-t">🔪 Ameliyat — Haziran 2026</div>
+    <button class="am-back" onclick="document.getElementById('ameli-panel').classList.remove('vis')">✕ Kapat</button>
+  </div>
+  <div id="ameli-body" style="padding:.75rem 1rem 1rem"></div>
+</div>
+
+<!-- Ameliyat Düzenleme Modal -->
+<div class="ov" id="am-edit-ov">
+  <div class="modal" style="max-width:520px;width:96vw">
+    <h3 id="am-edit-title" style="margin-bottom:.75rem">Hasta</h3>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      <div style="grid-column:1/-1"><label class="am-flbl">Hasta Adı *</label><input class="am-finp" id="ame-name" type="text" placeholder="Ad Soyad"></div>
+      <div style="grid-column:1/-1"><label class="am-flbl">Ameliyat / Girişim</label><input class="am-finp" id="ame-proc" type="text" placeholder="SEPTOPLASTİ, TP..."></div>
+      <div><label class="am-flbl">Hoca</label><select class="am-finp" id="ame-doc"><option>FÖ</option><option>SG</option><option>HEÖ</option><option>SŞE</option><option>SÇ</option><option>RG</option><option>HB</option><option>GKÇ</option><option>EK</option><option>MSG</option></select></div>
+      <div><label class="am-flbl">Tarih</label><select class="am-finp" id="ame-day"></select></div>
+      <div><label class="am-flbl">ASA</label><select class="am-finp" id="ame-asa"><option value="">—</option><option>ASA 1</option><option>ASA 2</option><option>ASA 3</option><option>ASA Düşük</option></select></div>
+      <div><label class="am-flbl">Telefon</label><input class="am-finp" id="ame-tel" type="tel" placeholder="05XX..."></div>
+    </div>
+    <label class="am-flbl">Durum</label>
+    <div class="am-sgrid">
+      <div class="am-sopt" data-st="Onaylı" onclick="ameSt(this)">✅ Onaylı</div>
+      <div class="am-sopt" data-st="ASA Bekleniyor" onclick="ameSt(this)">🔵 ASA Bekl.</div>
+      <div class="am-sopt" data-st="Arandı" onclick="ameSt(this)">📞 Arandı</div>
+      <div class="am-sopt" data-st="Ulaşılamadı" onclick="ameSt(this)">📵 Ulaşılamadı</div>
+      <div class="am-sopt" data-st="Ertelendi" onclick="ameSt(this)">⏸ Ertelendi</div>
+      <div class="am-sopt" data-st="İptal" onclick="ameSt(this)">❌ İptal</div>
+    </div>
+    <label style="font-size:12px;display:flex;gap:6px;align-items:center;margin-bottom:10px;cursor:pointer"><input type="checkbox" id="ame-malign" style="width:15px;height:15px;accent-color:#dc2626"><span style="color:#dc2626;font-weight:500">🔴 Malign / Acil</span></label>
+    <label class="am-flbl">Not</label>
+    <textarea class="am-finp" id="ame-note" rows="2" placeholder="YBÜ, postop, özel durum..."></textarea>
+    <div class="mbtns">
+      <button class="mbtn del" id="ame-del-btn" onclick="ameDel()" style="display:none">Sil</button>
+      <button class="mbtn no" onclick="closeOv('am-edit-ov')">İptal</button>
+      <button class="mbtn ok" onclick="ameSave()">Kaydet</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bekleme Modal -->
+<div class="ov" id="am-wait-ov">
+  <div class="modal" style="max-width:540px;width:96vw;max-height:88vh">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <h3 style="margin:0">📋 Bekleme Listesi</h3>
+      <div style="display:flex;gap:6px">
+        <button onclick="ameOpenAdd(null,null,true)" style="font-size:12px;padding:5px 12px;border-radius:7px;background:#1a1a18;color:#fff;border:none;cursor:pointer">＋ Ekle</button>
+        <button onclick="closeOv('am-wait-ov')" style="font-size:12px;padding:5px 12px;border-radius:7px;border:.5px solid #ddd;background:#f5f5f3;cursor:pointer">✕</button>
+      </div>
+    </div>
+    <div id="am-wait-body" style="max-height:68vh;overflow-y:auto;background:#fff;border:.5px solid rgba(0,0,0,.1);border-radius:10px"></div>
+  </div>
+</div>
+
+</div>
+</body>
+</html>
