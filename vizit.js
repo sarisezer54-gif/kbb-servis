@@ -84,7 +84,7 @@
       row.querySelector('[data-note]').textContent = room.note || 'Bu oda için tetkik veya izlem notu girilmemiş.';
       const oneriBox = row.querySelector('[data-oneri]');
       if (oneriBox && window.KBBOneri) {
-        const items = window.KBBOneri.forServis(room.patient).filter(i => i.tur === 'acil' || i.tur === 'bugun' || i.tur === 'dikkat');
+        const items = window.KBBOneri.forServis(room.patient).filter(i => i.tur === 'acil' || i.tur === 'bugun' || i.tur === 'kons' || i.tur === 'dikkat');
         const labs = window.KBBOneri.summaryLabs(room.patient);
         if (items.length || labs) {
           oneriBox.hidden = false;

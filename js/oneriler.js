@@ -294,6 +294,67 @@
     return out;
   }
 
+  // ── Konsültasyon notlarından iş çıkarma ─────────────────────────────
+  // "KARDİYOLOJİ KONS:", "ENF:", "DAHİLİYE:", "GASTRO:" gibi başlıklarla başlayan paragrafları bulur,
+  // içindeki öneri cümlelerini (…önerilir, …başlanması, …gönderilmesi…) yapılacak işe çevirir.
+  const KONS = [
+    ['Kardiyoloji', /^(KARD[İI]YO(LOJ[İI])?)/], ['Enfeksiyon', /^(ENF(EKS[İI]YON)?( HASTALIKLARI)?)/], ['Dahiliye', /^(DAH[İI]L[İI]YE|[İI]Ç HAST(ALIKLARI)?)/],
+    ['Göğüs', /^(GÖĞÜS( HASTALIKLARI)?)/], ['Gastroenteroloji', /^(GASTRO(ENTEROLOJ[İI])?)/], ['Nöroloji', /^(NÖRO(LOJ[İI])?)/],
+    ['Nütrisyon', /^(NÜTR[İI]SYON|NUTR[İI]SYON|D[İI]YET[İI]SYEN)/], ['Tıbbi onkoloji', /^(TIBB[İI] ONKO(LOJ[İI])?)/], ['Radyasyon onkolojisi', /^(RAD(YASYON)? ONKO(LOJ[İI])?)/],
+    ['Hiperbarik', /^(H[İI]PERBAR[İI]K)/], ['Anestezi', /^(ANESTEZ[İI]|ASA İÇİN ANESTEZİ)/], ['Diş', /^(D[İI]Ş)/], ['Endokrin', /^(ENDOKR[İI]N)/],
+    ['Nefroloji', /^(NEFRO(LOJ[İI])?)/], ['Göz', /^(GÖZ)/], ['Plastik cerrahi', /^(PLAST[İI]K)/], ['Beyin cerrahisi', /^(BEY[İI]N CERRAH)/], ['Göğüs cerrahisi', /^(GÖĞÜS CERRAH)/]
+  ];
+  const ACTION = /ÖNER[İI]L[İI]R|ÖNER[İI]YORUZ|BAŞLANMASI|GÖNDER[İI]LMES[İI]|[İI]STENMES[İI]|YAPILMASI|EKLENMES[İI]|REV[İI]ZE|KES[İI]LMES[İI]|TAK[İI]B[İI]|DANIŞILMASI|REKONS|ÇALIŞILMASI|ÇEKT[İI]R[İI]LMES[İI]|ALINMASI|İNDİR[İI]LMES[İI]|BIRAKILMASI|RANDEVU|PLANLANMASI|REPLASE|DÜZENLENMES[İI]|ARTIRILMASI|AZALTILMASI|DEVAM ED[İI]LMES[İI]|R[İI]CA OLUNUR|SAAT ?\d/;
+  const NOISE = /^(SAYIN MESLEKTAŞIM|HASTA (YER[İI]NDE )?DE[ĞG]ERLEND[İI]R[İI]LD[İI]|SAYGILARIMLA)/;
+  function konsSections(pt) {
+    const src = [pt.izlem, pt.ozgecmis, pt.hasta_notu].filter(Boolean).join('\n');
+    const lines = src.split('\n');
+    const out = []; let cur = null;
+    lines.forEach(raw => {
+      const l = raw.trim(); const u = TR(l);
+      let hit = null;
+      for (const [ad, re] of KONS) {
+        const m = re.exec(u);
+        if (m && /^[^:]{0,40}(KONS\w*|REKONS\w*)?\s*[:\-]|KONS(ÜLTASYON)?\b/.test(u.slice(0, 60)) && (u.slice(m[0].length).trimStart().startsWith(':') || /^\s*(KONS|REKONS)/.test(u.slice(m[0].length)) || /^\s*\d{1,2}[./]\d{1,2}/.test(u.slice(m[0].length)))) {
+          hit = ad;
+          const body = l.replace(/^[^:]*:\s*/, '');
+          cur = { ad, text: body, tarih: (/(\d{1,2}[./]\d{1,2}(?:[./]\d{2,4})?)/.exec(u.slice(0, m[0].length + 15)) || [])[1] || '' };
+          out.push(cur);
+          break;
+        }
+      }
+      if (hit) return;
+      if (!l) { cur = null; return; }
+      if (cur) {
+        // başka bir bölüm başlığı (BT:, MR:, PET RAPORU:, FLEX: ...) gelirse konsültasyon biter
+        if (/^(BT|MR|MRG|PET|USG|US|FLEX|FLEKS|OTOS|ODYO|AR|OFX|PATOLOJ[İI]|AMEL|DL|BX|İİAB|BH|DKİ|KBB OP|EKSPLOR|KONSEY)\b[^:]{0,25}:/.test(u)) { cur = null; return; }
+        cur.text += ' ' + l;
+      }
+    });
+    return out;
+  }
+  function konsItems(pt, today) {
+    const res = [];
+    const t0 = new Date(today); const t1 = new Date(t0); t1.setDate(t0.getDate() + 1);
+    konsSections(pt).forEach(sec => {
+      const sentences = sec.text.replace(/\s+/g, ' ')
+        .replace(/(ÖNER[İI]L[İI]R|R[İI]CA OLUNUR|UYGUNDUR)(?![.,;])\s+/gi, '$1. ')
+        .split(/(?<=[.!;])\s+|\s(?=-\s*[A-ZÇĞİÖŞÜ])|\s•\s|\*|\s(?=\d{1,2}[./]\d{1,2}[./]\d{2,4}\s)/).map(s => s.replace(/^[-–•\s]+/, '').trim()).filter(Boolean);
+      sentences.forEach(s => {
+        const u = TR(s);
+        if (s.length < 12 || NOISE.test(u) || !ACTION.test(u)) return;
+        let metin = s.length > 170 ? s.slice(0, 167).replace(/\s+\S*$/, '') + '…' : s;
+        let tur = 'kons';
+        for (const [re, wd] of GUNLER) if (re.test(u)) { if (wd === t0.getDay()) tur = 'bugun'; else if (wd === t1.getDay()) tur = 'bugun'; break; }
+        if (/REKONS|TEKRAR DANIŞ|YEN[İI]DEN DANIŞ/.test(u)) metin = '↻ ' + metin;
+        res.push({ tur, metin: sec.ad + ': ' + metin, kaynak: 'Konsültasyon · ' + sec.ad + (sec.tarih ? ' (' + sec.tarih + ')' : '') });
+      });
+    });
+    // aynı öneri birden çok kez yazılmışsa bir kez göster
+    const seen = new Set();
+    return res.filter(r => { const k = TR(r.metin).replace(/[^A-ZÇĞİÖŞÜ0-9]/g, '').slice(0, 60); if (seen.has(k)) return false; seen.add(k); return true; });
+  }
+
   function effDay(pt) {
     if (typeof getEffectiveDay === 'function') { const v = parseInt(getEffectiveDay(pt), 10); if (!isNaN(v)) return v; }
     const v = parseInt(pt.statusDay, 10); return isNaN(v) ? null : v;
@@ -334,6 +395,9 @@
       (p.acil || []).forEach(m => add('dikkat', m, src, { kons: p.kons }));
       (p.taburcu || []).forEach(m => add('taburcu', m, src, { kons: p.kons }));
     });
+
+    // Konsültasyon önerileri
+    konsItems(pt, today).forEach(k => add(k.tur, k.metin, k.kaynak));
 
     // Tarihli işler
     datedItems(pt, today).forEach(d => add('bugun', d.when + ': ' + d.metin, 'Vizit notu'));
@@ -378,7 +442,7 @@
     if (st === 'POSTOP' && day === 0) add('bugun', 'Servise gelince karşıla; orderları ve ameliyat notunu kontrol et', 'Klinik işleyiş');
     if (st === 'POSTOP' && day === 1) add('takip', 'Postop 1. gün pansumanı ameliyat kıdemlisi gözetiminde; bulgular kontrol kartına', 'Klinik işleyiş');
 
-    const order = { acil: 0, bugun: 1, dikkat: 2, takip: 3, taburcu: 4 };
+    const order = { acil: 0, bugun: 1, kons: 2, dikkat: 3, takip: 4, taburcu: 5 };
     items.sort((a, b) => order[a.tur] - order[b.tur]);
     return items;
   }
@@ -394,5 +458,5 @@
     return ['HB', 'WBC', 'CRP', 'PLT', 'ALB', 'DCA', 'CA', 'K', 'INR'].filter(k => L[k]).map(k => L[k].ad + ' ' + String(L[k].son).replace('.', ',')).join(' · ');
   }
 
-  window.KBBOneri = { forServis, forPreop, labs, summaryLabs, matchProtocols, protocols: P, datedItems };
+  window.KBBOneri = { forServis, forPreop, labs, summaryLabs, matchProtocols, protocols: P, datedItems, konsSections, konsItems };
 })();

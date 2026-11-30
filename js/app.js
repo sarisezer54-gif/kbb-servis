@@ -3514,7 +3514,7 @@ function kbbFillOneri(pt){
   if(!window.KBBOneri||!pt||!pt.name){box.hidden=true;box.innerHTML='';return;}
   const it=window.KBBOneri.forServis(pt);
   const labs=window.KBBOneri.summaryLabs(pt);
-  const grp={acil:'Acil',bugun:'Bugün',dikkat:'Dikkat',takip:'Takip',taburcu:'Taburculukta'};
+  const grp={acil:'Acil',bugun:'Bugün',kons:'Konsültasyon önerileri',dikkat:'Dikkat',takip:'Takip',taburcu:'Taburculukta'};
   const protos=window.KBBOneri.matchProtocols(pt);
   let h=`<div class="k-oneri-head"><b>Yapılması gerekenler</b><span class="k-muted">konsensus + vizit notu</span></div>`;
   if(labs)h+=`<p class="k-lab">Son değerler: ${esc(labs)}</p>`;

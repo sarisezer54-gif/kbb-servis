@@ -68,11 +68,13 @@
     const done = doneMap(date);
     const rows = collect();
     const st = stats(rows);
-    const acil = [], bugun = [];
+    const acil = [], bugun = [], kons = [];
     rows.forEach(r => r.items.forEach(it => {
       if (it.tur === 'acil') acil.push({ r, it });
       else if (it.tur === 'bugun') bugun.push({ r, it });
+      else if (it.tur === 'kons') kons.push({ r, it });
     }));
+    const openKons = kons.filter(({ r, it }) => !done[itemKey(r, it)]).length;
     const pre = preopToday();
     const preMissing = pre ? pre.pts.map(p => ({ p, miss: preopMissing(pre.di, p) })) : [];
     const missCount = preMissing.reduce((n, x) => n + x.miss.length, 0);
@@ -115,6 +117,12 @@
         ${bugun.length ? groupTodos(bugun, done) : '<p class="k-empty">Bugüne düşen iş görünmüyor.</p>'}
         <p class="k-foot">Liste vizit notlarındaki tarihli orderlardan ve konsensus protokollerinden (postop günü, tanı) otomatik çıkarılır. İşaretlediğiniz iş tüm ekipte işaretli görünür.</p>
       </section>
+
+      ${kons.length ? `<section class="k-card">
+        <div class="k-card-head"><h2>Konsültasyon önerileri</h2><span class="k-muted">${kons.length - openKons}/${kons.length} tamam</span></div>
+        <details class="k-details" ${openKons ? 'open' : ''}><summary><span class="k-muted">Konsültan bölümlerin notlarından otomatik çıkarıldı (ilaç, tetkik, rekonsültasyon)</span></summary>
+        ${groupTodos(kons, done)}</details>
+      </section>` : ''}
 
       <section class="k-card">
         <div class="k-card-head"><h2>Yarınki ameliyatlar${pre ? ' · ' + esc(pre.day.label) : ''}</h2>${pre ? `<button type="button" class="k-link" data-go="${pre.di}">Preop listesini aç</button>` : ''}</div>
