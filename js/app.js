@@ -1835,7 +1835,8 @@ const ROOMS=[
   {id:'diger-3', label:'Diğer-3', section:'Diğer'},
 ];
 
-const BASE=[{"label": "Paz 29/3", "patients": []}, {"label": "Pzt 30/3", "patients": []}, {"label": "Sal 31/3", "patients": []}, {"label": "Çar 1/4", "patients": []}, {"label": "Per 2/4", "patients": []}, {"label": "Paz 5/4", "patients": []}, {"label": "Pzt 6/4", "patients": []}, {"label": "Sal 7/4", "patients": []}, {"label": "Çar 8/4", "patients": []}, {"label": "Per 9/4", "patients": []}, {"label": "Paz 12/4", "patients": []}, {"label": "Pzt 13/4", "patients": []}, {"label": "Sal 14/4", "patients": []}, {"label": "Çar 15/4", "patients": []}, {"label": "Per 16/4", "patients": []}, {"label": "Paz 19/4", "patients": []}, {"label": "Pzt 20/4", "patients": []}, {"label": "Sal 21/4", "patients": []}, {"label": "Çar 22/4", "patients": []}, {"label": "Per 23/4", "patients": []}, {"label": "Paz 26/4", "patients": []}, {"label": "Pzt 27/4", "patients": []}, {"label": "Sal 28/4", "patients": []}, {"label": "Çar 29/4", "patients": []}, {"label": "Per 30/4", "patients": []}, {"label": "Paz 3/5", "patients": []}, {"label": "Pzt 4/5", "patients": []}, {"label": "Sal 5/5", "patients": []}, {"label": "Çar 6/5", "patients": []}, {"label": "Per 7/5", "patients": []}, {"label": "Paz 21/6", "patients": []}, {"label": "Pzt 22/6", "patients": []}, {"label": "Sal 23/6", "patients": []}, {"label": "Çar 24/6", "patients": []}, {"label": "Per 25/6", "patients": []}];
+// Preop günleri artık yalnızca Firebase'den (kbb2026/preop_gunler) gelir; eski Mart–Haziran günleri kaldırıldı.
+const BASE=[];
 BASE.forEach(d=>d.patients.forEach(p=>{p.tasks=bldTasks(p);}));
 
 
