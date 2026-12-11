@@ -107,7 +107,7 @@ function bldTasks(p){
   if(p.kayit)t.push("Kayıt");
   // YF odyometri yalnızca timpanoplastilerde; Müller manevrası ve rinomanometri artık istenmiyor
   const opU=(p.op||'').toLocaleUpperCase('tr-TR');
-  if(p.yfodyo&&/T[İI]MPANOPLAST|M[İI]R[İI]NGOPLAST|(^|[^A-ZÇĞİÖŞÜ])T[PM]([^A-ZÇĞİÖŞÜ]|$)|ICWTM/.test(opU)&&!/CWD|WALL DOWN|(^|[^A-ZÇĞİÖŞÜ])[İI]O-?|[İI]NS[İI]DE ?OUT|RAD[İI]KAL/.test(opU))t.push("Yüksek Frekans Odyometri");
+  if(p.yfodyo&&/T[İI]MPANOPLAST|M[İI]R[İI]NGOPLAST|(^|[^A-ZÇĞİÖŞÜ])TP([^A-ZÇĞİÖŞÜ]|$)/.test(opU)&&!/CWD|WALL DOWN|(^|[^A-ZÇĞİÖŞÜ])[İI]O-?|[İI]NS[İI]DE ?OUT|RAD[İI]KAL/.test(opU))t.push("Yüksek Frekans Odyometri");
   // Fotoğraf: açık teknik her zaman, diğerleri fotograf flag ise
   if(p.fotograf||p.acik)t.push("Fotoğraf");
   // Rinomanometri: septoplasti, SRP, OKB — açık teknik, FESS, DSR, boyun hariç
